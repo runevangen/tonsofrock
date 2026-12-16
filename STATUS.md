@@ -1,6 +1,6 @@
 # Tons of Rock – status og oversikt
 
-Sist oppdatert: 2026-11-05 · gjeldende versjon: **v2.17.0-beta**
+Sist oppdatert: 2026-11-05 · gjeldende versjon: **v2.18.0-beta**
 
 Dette er en flerbruker-festivalapp (hobbyprosjekt for en vennegjeng). Appen
 er fra 2026-utgaven og prepes nå for neste år. Denne fila er et startpunkt
@@ -39,6 +39,7 @@ Appen er ikke «live» for publikum nå; endringer kan trygt kjøres til `main`
 - Sandkassen når IKKE Netlify/Blobs live – all live-oppførsel må testes av Rune.
 
 ## Hva som er gjort (nyeste først)
+- **v2.18.0** 🎧 «Finn band for deg» (`openRecommender`): bruker skriver artister de liker (uavhengig av festivalen) og/eller velger sjangre → rangerte festivalband. Data: kuratert `SIMILAR` i index.html (bandnavn → «fans av disse liker også»), scoring i `recommend()`. Band uten SIMILAR-oppføring (President, DDR, Blackgold m.fl.) matches bare på sjanger. Neste steg: LLM/Last.fm-oppslag for ukjente artister (krever API-nøkkel som Netlify-env).
 - **v2.17.0** Nytt fredagsprogram (14 band, uten scene/tid). Scene `TBA` + tomme `start`/`end` støttes (vises «Scene TBA» / «Tid kommer»). NB: programmet ligger i Netlify Blobs — en deploy endrer ikke live-data; admin må trykke «Tilbakestill program til original» (eller redigere) for at `DEFAULT_LINEUP` slår inn.
 - **v2.16.0** Offisielt festivalkart 2026 (`kart-2026.jpg`, brukt med tillatelse fra Rune) som `L.imageOverlay` over OSM, bryter Festivalkart/Gatekart. Nåler lagres igjen som x/y-% av bildet (`current-v3`, 47 nåler avlest fra kartet); lat/lng regnes ut via `FEST_BOUNDS` (grov kalibrering, bildet antatt nord-opp — juster ved behov). I festivalmodus vises bare møtepunkt-nåler (resten står på bildet).
 - **v2.15.0** Ekte kart: Leaflet + OpenStreetMap (ODbL, kildehenvisning i kartet) i stedet for skjematisk SVG. Nåler bruker lat/lng, ny type 🍺 bar, 20 plassholder-nåler (barer, toaletter, mat, førstehjelp, vann). Lagring flyttet til Blobs-nøkkel `current-v2`. `.modal-overlay` z-index 100→400 (modaler havnet bak fullskjerm-kartet).

@@ -231,6 +231,29 @@
     body.light .pbub.me { background: #ea580c; color: #fff; box-shadow: 0 0 0 2px #fffdf8, 0 0 0 3.5px #ea580c; }
     body.light .person.me-p .pname { color: #c2410c; }
     body.light .zv-leave { border-color: #d6c9ad; color: #9c8861; }
+    /* «Liker du … kan du like …» */
+    .rec-overlay { position: fixed; inset: 0; z-index: 300; background: #000; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
+    .rec-body { flex: 1; overflow-y: auto; padding: 0.8rem 0.9rem calc(1rem + env(safe-area-inset-bottom)); }
+    .rec-note { font-size: 0.78rem; color: #a1a1aa; line-height: 1.45; margin-bottom: 0.7rem; }
+    .rec-input-row { display: flex; gap: 0.4rem; }
+    .rec-input-row input { flex: 1; min-width: 0; padding: 0.6rem 0.7rem; border-radius: 0.6rem; border: 1px solid #3f3f46; background: #18181b; color: #fff; font-size: 1rem; }
+    .rec-add { padding: 0 0.9rem; border-radius: 0.6rem; border: none; background: #fbbf24; color: #000; font-weight: 800; cursor: pointer; }
+    .rec-sub { font-size: 0.72rem; font-weight: 800; color: #71717a; text-transform: uppercase; letter-spacing: 0.04em; margin: 1rem 0 0.4rem; }
+    .rec-chips { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.5rem; }
+    .rec-chip { padding: 0.3rem 0.65rem; border-radius: 999px; border: 1px solid #3f3f46; background: #18181b; color: #d4d4d8; font-size: 0.78rem; cursor: pointer; }
+    .rec-chip.on { background: #fbbf24; border-color: #fbbf24; color: #000; font-weight: 700; }
+    .rec-chip button { background: none; border: none; color: inherit; cursor: pointer; margin-left: 0.2rem; }
+    .rec-warn { font-size: 0.78rem; color: #fbbf24; margin: 0.8rem 0 0.2rem; line-height: 1.4; }
+    .rec-item { display: flex; align-items: center; gap: 0.5rem; padding: 0.65rem 0.7rem; margin-bottom: 0.45rem; border: 1px solid #27272a; border-radius: 0.7rem; background: #111113; }
+    .rec-main { flex: 1; min-width: 0; cursor: pointer; }
+    .rec-name { font-weight: 800; font-size: 0.98rem; }
+    .rec-meta { font-size: 0.74rem; color: #a1a1aa; margin-top: 0.1rem; }
+    .rec-why { font-size: 0.72rem; color: #fbbf24; margin-top: 0.2rem; }
+    body.light .rec-overlay { background: #f5f0e6; }
+    body.light .rec-note, body.light .rec-meta { color: #78716c; }
+    body.light .rec-input-row input, body.light .rec-chip, body.light .rec-item { background: #fffdf8; border-color: #d6c9ad; color: #292524; }
+    body.light .rec-chip.on { background: #ea580c; border-color: #ea580c; color: #fff; }
+    body.light .rec-why { color: #c2410c; }
     /* Ekeberg-kart (fullskjerm) */
     .map-overlay { position: fixed; inset: 0; z-index: 300; background: #000; display: flex; flex-direction: column; max-width: 480px; margin: 0 auto; }
     .map-overlay .zv-top { flex-shrink: 0; }
@@ -455,6 +478,7 @@
         <button class="s2" data-size="2" title="Stor tekst">A</button>
         <button class="s3" data-size="3" title="Størst tekst">A</button>
       </div>
+      <button class="theme-toggle" id="recBtn" title="Finn band du kan like">🎧</button>
       <button class="theme-toggle" id="mapBtn" title="Ekebergsletta-kart">📍</button>
       <button class="theme-toggle" id="themeToggle" title="Bytt mellom mørkt og lyst tema">🌙</button>
     </div>
@@ -525,9 +549,13 @@
     }
     applySize(loadSize());
 
-    const APP_VERSION = 'v2.17.0-beta';
+    const APP_VERSION = 'v2.18.0-beta';
     const APP_BUILD = '2026-11-05';
     const CHANGELOG = [
+      { version: 'v2.18.0-beta', date: '2026-12-16', changes: [
+        'NYTT: 🎧 «Finn band for deg» — skriv en artist du liker (f.eks. Linkin Park, uansett om den spiller på festivalen) og få forslag til band i programmet. Du kan også velge sjangre. Tips per treff viser hvorfor.',
+        'Ryddigere sjangre på de 14 fredagsbandene.'
+      ]},
       { version: 'v2.17.0-beta', date: '2026-12-16', changes: [
         'Nytt fredagsprogram: 14 band (Faith No More, Slash feat. Myles Kennedy & The Conspirators, Pierce The Veil, Clutch, Millencolin, Vreid & Den Norske Opera, The Soundtrack of Our Lives, OnklP & De Fjerne Slektningene, Seigmen, Soen, Borknagar, Gwar, Sevendust, Blackgold) erstatter det gamle.',
         'Scene og tider er ikke kunngjort ennå: bandene vises under «Scene TBA» med «Tid kommer». Admin kan sette scene og tid når de er klare.'
@@ -760,7 +788,7 @@
     // Reserve-kopi av programmet (samme data som ligger i Netlify Blobs ved
     // første oppstart). Brukes BARE hvis /api/lineup ikke svarer, så appen
     // aldri viser en blank liste pga. nettverksfeil.
-    const FALLBACK_LINEUP = [{"id":"p001","band":"Black Debbath","day":"Wednesday","stage":"Scream Stage","start":"14:00","end":"14:50","genre":["Heavy Metal","Doom Metal"],"type":"band"},{"id":"p002","band":"Trivium","day":"Wednesday","stage":"Scream Stage","start":"15:55","end":"16:55","genre":["Metalcore","Heavy Metal"],"type":"band"},{"id":"p003","band":"Dumdum Boys","day":"Wednesday","stage":"Scream Stage","start":"18:15","end":"19:25","genre":["Post-Punk"],"type":"band"},{"id":"p004","band":"Bring Me The Horizon","day":"Wednesday","stage":"Scream Stage","start":"21:25","end":"22:55","genre":["Metalcore","Pop"],"type":"band"},{"id":"p005","band":"Cavalera","day":"Wednesday","stage":"Vampire Stage","start":"14:55","end":"15:45","genre":["Thrash Metal"],"type":"band"},{"id":"p006","band":"Babymetal","day":"Wednesday","stage":"Vampire Stage","start":"17:05","end":"18:05","genre":["Metal","Pop Metal"],"type":"band"},{"id":"p007","band":"The Offspring","day":"Wednesday","stage":"Vampire Stage","start":"19:40","end":"21:10","genre":["Punk Rock"],"type":"band"},{"id":"p008","band":"Die Spitz","day":"Wednesday","stage":"Moonlight Stage","start":"14:10","end":"14:55","genre":["Norwegian Rock"],"type":"band"},{"id":"p009","band":"President","day":"Wednesday","stage":"Moonlight Stage","start":"15:25","end":"16:10","genre":["Rock"],"type":"band"},{"id":"p010","band":"The Carburetors","day":"Wednesday","stage":"Moonlight Stage","start":"16:45","end":"17:35","genre":["Hard Rock","Rock"],"type":"band"},{"id":"p011","band":"Blood Incantation","day":"Wednesday","stage":"Moonlight Stage","start":"18:55","end":"19:45","genre":["Death Metal"],"type":"band"},{"id":"p012","band":"BFD + Bathory","day":"Wednesday","stage":"Moonlight Stage","start":"20:20","end":"21:20","genre":["Black Metal"],"type":"band"},{"id":"p013","band":"Martin Beyer-Olsen","day":"Wednesday","stage":"The Storm Stage","start":"14:20","end":"14:50","genre":["Folk"],"type":"annet"},{"id":"p014","band":"Turdus Musicus","day":"Wednesday","stage":"The Storm Stage","start":"16:00","end":"16:30","genre":["Norwegian Folk"],"type":"band"},{"id":"p015","band":"Cécile Moroni","day":"Wednesday","stage":"The Storm Stage","start":"18:10","end":"18:40","genre":["Norwegian Folk"],"type":"annet"},{"id":"p016","band":"Jordsjuk","day":"Wednesday","stage":"The Storm Stage","start":"19:10","end":"19:40","genre":["Traditional Norwegian"],"type":"band"},{"id":"p017","band":"Apocalyptica","day":"Thursday","stage":"Scream Stage","start":"13:50","end":"14:35","genre":["Symphonic Metal","Cello Metal"],"type":"band"},{"id":"p018","band":"D-A-D","day":"Thursday","stage":"Scream Stage","start":"15:45","end":"16:35","genre":["Hard Rock","Heavy Metal"],"type":"band"},{"id":"p019","band":"Anthrax","day":"Thursday","stage":"Scream Stage","start":"17:55","end":"18:55","genre":["Thrash Metal"],"type":"band"},{"id":"p020","band":"Iron Maiden","day":"Thursday","stage":"Scream Stage","start":"20:45","end":"22:55","genre":["Heavy Metal","NWOBHM"],"type":"band"},{"id":"p021","band":"Audrey Horne","day":"Thursday","stage":"Vampire Stage","start":"13:00","end":"13:45","genre":["Hard Rock","Heavy Metal"],"type":"band"},{"id":"p022","band":"Imminence","day":"Thursday","stage":"Vampire Stage","start":"14:45","end":"15:35","genre":["Alternative Metal"],"type":"band"},{"id":"p023","band":"Suicidal Tendencies","day":"Thursday","stage":"Vampire Stage","start":"16:45","end":"17:45","genre":["Funk Metal"],"type":"band"},{"id":"p024","band":"Alice Cooper","day":"Thursday","stage":"Vampire Stage","start":"19:10","end":"20:25","genre":["Shock Rock","Hard Rock"],"type":"band"},{"id":"p025","band":"The Baboon Show","day":"Thursday","stage":"Moonlight Stage","start":"13:15","end":"14:00","genre":["Norwegian Rock"],"type":"band"},{"id":"p026","band":"Grandson","day":"Thursday","stage":"Moonlight Stage","start":"14:35","end":"15:20","genre":["Alternative Rock","Rap Rock"],"type":"band"},{"id":"p027","band":"Yonaka","day":"Thursday","stage":"Moonlight Stage","start":"16:05","end":"16:55","genre":["Alternative Rock"],"type":"band"},{"id":"p028","band":"The Warning","day":"Thursday","stage":"Moonlight Stage","start":"17:40","end":"18:30","genre":["Pop Rock"],"type":"band"},{"id":"p029","band":"PaleFace Swiss","day":"Thursday","stage":"Moonlight Stage","start":"19:20","end":"20:20","genre":["Swiss Rock"],"type":"band"},{"id":"p030","band":"Sarah Løvald","day":"Thursday","stage":"The Storm Stage","start":"14:00","end":"14:30","genre":["Norwegian Pop"],"type":"annet"},{"id":"p031","band":"Angell","day":"Thursday","stage":"The Storm Stage","start":"15:35","end":"16:05","genre":["Black Metal","Death Metal"],"type":"band"},{"id":"p032","band":"Paul Myrehaug","day":"Thursday","stage":"The Storm Stage","start":"17:45","end":"18:15","genre":["Electronic"],"type":"annet"},{"id":"p033","band":"Ramonas Tea Party","day":"Thursday","stage":"The Storm Stage","start":"18:40","end":"19:10","genre":["Rock"],"type":"band"},{"id":"p034","band":"Faith No More","day":"Friday","stage":"TBA","start":"","end":"","genre":["Alternative Metal","Funk Metal"],"type":"band"},{"id":"p035","band":"Slash feat. Myles Kennedy & The Conspirators","day":"Friday","stage":"TBA","start":"","end":"","genre":["Hard Rock"],"type":"band"},{"id":"p036","band":"Pierce The Veil","day":"Friday","stage":"TBA","start":"","end":"","genre":["Post-Hardcore"],"type":"band"},{"id":"p037","band":"Clutch","day":"Friday","stage":"TBA","start":"","end":"","genre":["Stoner Rock","Hard Rock"],"type":"band"},{"id":"p038","band":"Millencolin","day":"Friday","stage":"TBA","start":"","end":"","genre":["Punk Rock"],"type":"band"},{"id":"p039","band":"Vreid & Den Norske Opera","day":"Friday","stage":"TBA","start":"","end":"","genre":["Black Metal"],"type":"band"},{"id":"p040","band":"The Soundtrack of Our Lives","day":"Friday","stage":"TBA","start":"","end":"","genre":["Psychedelic Rock"],"type":"band"},{"id":"p041","band":"OnklP & De Fjerne Slektningene","day":"Friday","stage":"TBA","start":"","end":"","genre":["Norwegian Hip-Hop"],"type":"band"},{"id":"p042","band":"Seigmen","day":"Friday","stage":"TBA","start":"","end":"","genre":["Norwegian Rock"],"type":"band"},{"id":"p043","band":"Soen","day":"Friday","stage":"TBA","start":"","end":"","genre":["Progressive Metal"],"type":"band"},{"id":"p044","band":"Borknagar","day":"Friday","stage":"TBA","start":"","end":"","genre":["Progressive Black Metal"],"type":"band"},{"id":"p045","band":"Gwar","day":"Friday","stage":"TBA","start":"","end":"","genre":["Shock Rock","Thrash Metal"],"type":"band"},{"id":"p046","band":"Sevendust","day":"Friday","stage":"TBA","start":"","end":"","genre":["Alternative Metal"],"type":"band"},{"id":"p047","band":"Blackgold","day":"Friday","stage":"TBA","start":"","end":"","genre":["Norwegian Rock"],"type":"band"},{"id":"p048","band":"DDR","day":"Saturday","stage":"Scream Stage","start":"14:00","end":"14:50","genre":["Hard Rock"],"type":"band"},{"id":"p049","band":"Sepultura","day":"Saturday","stage":"Scream Stage","start":"16:10","end":"17:10","genre":["Thrash Metal"],"type":"band"},{"id":"p050","band":"Accept","day":"Saturday","stage":"Scream Stage","start":"18:40","end":"19:55","genre":["Heavy Metal","Speed Metal"],"type":"band"},{"id":"p051","band":"Limp Bizkit","day":"Saturday","stage":"Scream Stage","start":"21:25","end":"22:55","genre":[],"type":"band"},{"id":"p052","band":"Pain","day":"Saturday","stage":"Vampire Stage","start":"13:00","end":"13:50","genre":["Industrial Metal"],"type":"band"},{"id":"p053","band":"Black Label Society","day":"Saturday","stage":"Vampire Stage","start":"15:05","end":"15:55","genre":["Heavy Metal","Doom Metal"],"type":"band"},{"id":"p054","band":"Leprous","day":"Saturday","stage":"Vampire Stage","start":"17:25","end":"18:25","genre":["Progressive Metal"],"type":"band"},{"id":"p055","band":"A Perfect Circle","day":"Saturday","stage":"Vampire Stage","start":"20:05","end":"21:15","genre":["Alternative Metal"],"type":"band"},{"id":"p056","band":"Ego Kill Talent","day":"Saturday","stage":"Moonlight Stage","start":"13:00","end":"13:40","genre":["Metalcore"],"type":"band"},{"id":"p057","band":"Slay Squad","day":"Saturday","stage":"Moonlight Stage","start":"14:10","end":"14:55","genre":["Rock"],"type":"band"},{"id":"p058","band":"Gaerea","day":"Saturday","stage":"Moonlight Stage","start":"15:25","end":"16:10","genre":["Black Metal"],"type":"band"},{"id":"p059","band":"Gatecreeper","day":"Saturday","stage":"Moonlight Stage","start":"19:45","end":"17:35","genre":["Death Metal"],"type":"band"},{"id":"p060","band":"Blood Red Throne","day":"Saturday","stage":"Moonlight Stage","start":"18:55","end":"19:45","genre":["Death Metal"],"type":"band"},{"id":"p061","band":"Death To All","day":"Saturday","stage":"Moonlight Stage","start":"20:15","end":"21:15","genre":["Metal"],"type":"band"},{"id":"p062","band":"Javad El Bakali","day":"Saturday","stage":"The Storm Stage","start":"14:00","end":"14:30","genre":["Soul"],"type":"annet"},{"id":"p063","band":"You Know Who","day":"Saturday","stage":"The Storm Stage","start":"16:00","end":"16:30","genre":["Rock"],"type":"band"},{"id":"p064","band":"Bill Bailey","day":"Saturday","stage":"The Storm Stage","start":"18:25","end":"18:55","genre":["Comedy Rock"],"type":"annet"},{"id":"p065","band":"Baphy","day":"Saturday","stage":"The Storm Stage","start":"19:30","end":"20:00","genre":["Rock"],"type":"band"}];
+    const FALLBACK_LINEUP = [{"id":"p001","band":"Black Debbath","day":"Wednesday","stage":"Scream Stage","start":"14:00","end":"14:50","genre":["Heavy Metal","Doom Metal"],"type":"band"},{"id":"p002","band":"Trivium","day":"Wednesday","stage":"Scream Stage","start":"15:55","end":"16:55","genre":["Metalcore","Heavy Metal"],"type":"band"},{"id":"p003","band":"Dumdum Boys","day":"Wednesday","stage":"Scream Stage","start":"18:15","end":"19:25","genre":["Post-Punk"],"type":"band"},{"id":"p004","band":"Bring Me The Horizon","day":"Wednesday","stage":"Scream Stage","start":"21:25","end":"22:55","genre":["Metalcore","Pop"],"type":"band"},{"id":"p005","band":"Cavalera","day":"Wednesday","stage":"Vampire Stage","start":"14:55","end":"15:45","genre":["Thrash Metal"],"type":"band"},{"id":"p006","band":"Babymetal","day":"Wednesday","stage":"Vampire Stage","start":"17:05","end":"18:05","genre":["Metal","Pop Metal"],"type":"band"},{"id":"p007","band":"The Offspring","day":"Wednesday","stage":"Vampire Stage","start":"19:40","end":"21:10","genre":["Punk Rock"],"type":"band"},{"id":"p008","band":"Die Spitz","day":"Wednesday","stage":"Moonlight Stage","start":"14:10","end":"14:55","genre":["Norwegian Rock"],"type":"band"},{"id":"p009","band":"President","day":"Wednesday","stage":"Moonlight Stage","start":"15:25","end":"16:10","genre":["Rock"],"type":"band"},{"id":"p010","band":"The Carburetors","day":"Wednesday","stage":"Moonlight Stage","start":"16:45","end":"17:35","genre":["Hard Rock","Rock"],"type":"band"},{"id":"p011","band":"Blood Incantation","day":"Wednesday","stage":"Moonlight Stage","start":"18:55","end":"19:45","genre":["Death Metal"],"type":"band"},{"id":"p012","band":"BFD + Bathory","day":"Wednesday","stage":"Moonlight Stage","start":"20:20","end":"21:20","genre":["Black Metal"],"type":"band"},{"id":"p013","band":"Martin Beyer-Olsen","day":"Wednesday","stage":"The Storm Stage","start":"14:20","end":"14:50","genre":["Folk"],"type":"annet"},{"id":"p014","band":"Turdus Musicus","day":"Wednesday","stage":"The Storm Stage","start":"16:00","end":"16:30","genre":["Norwegian Folk"],"type":"band"},{"id":"p015","band":"Cécile Moroni","day":"Wednesday","stage":"The Storm Stage","start":"18:10","end":"18:40","genre":["Norwegian Folk"],"type":"annet"},{"id":"p016","band":"Jordsjuk","day":"Wednesday","stage":"The Storm Stage","start":"19:10","end":"19:40","genre":["Traditional Norwegian"],"type":"band"},{"id":"p017","band":"Apocalyptica","day":"Thursday","stage":"Scream Stage","start":"13:50","end":"14:35","genre":["Symphonic Metal","Cello Metal"],"type":"band"},{"id":"p018","band":"D-A-D","day":"Thursday","stage":"Scream Stage","start":"15:45","end":"16:35","genre":["Hard Rock","Heavy Metal"],"type":"band"},{"id":"p019","band":"Anthrax","day":"Thursday","stage":"Scream Stage","start":"17:55","end":"18:55","genre":["Thrash Metal"],"type":"band"},{"id":"p020","band":"Iron Maiden","day":"Thursday","stage":"Scream Stage","start":"20:45","end":"22:55","genre":["Heavy Metal","NWOBHM"],"type":"band"},{"id":"p021","band":"Audrey Horne","day":"Thursday","stage":"Vampire Stage","start":"13:00","end":"13:45","genre":["Hard Rock","Heavy Metal"],"type":"band"},{"id":"p022","band":"Imminence","day":"Thursday","stage":"Vampire Stage","start":"14:45","end":"15:35","genre":["Alternative Metal"],"type":"band"},{"id":"p023","band":"Suicidal Tendencies","day":"Thursday","stage":"Vampire Stage","start":"16:45","end":"17:45","genre":["Funk Metal"],"type":"band"},{"id":"p024","band":"Alice Cooper","day":"Thursday","stage":"Vampire Stage","start":"19:10","end":"20:25","genre":["Shock Rock","Hard Rock"],"type":"band"},{"id":"p025","band":"The Baboon Show","day":"Thursday","stage":"Moonlight Stage","start":"13:15","end":"14:00","genre":["Norwegian Rock"],"type":"band"},{"id":"p026","band":"Grandson","day":"Thursday","stage":"Moonlight Stage","start":"14:35","end":"15:20","genre":["Alternative Rock","Rap Rock"],"type":"band"},{"id":"p027","band":"Yonaka","day":"Thursday","stage":"Moonlight Stage","start":"16:05","end":"16:55","genre":["Alternative Rock"],"type":"band"},{"id":"p028","band":"The Warning","day":"Thursday","stage":"Moonlight Stage","start":"17:40","end":"18:30","genre":["Pop Rock"],"type":"band"},{"id":"p029","band":"PaleFace Swiss","day":"Thursday","stage":"Moonlight Stage","start":"19:20","end":"20:20","genre":["Swiss Rock"],"type":"band"},{"id":"p030","band":"Sarah Løvald","day":"Thursday","stage":"The Storm Stage","start":"14:00","end":"14:30","genre":["Norwegian Pop"],"type":"annet"},{"id":"p031","band":"Angell","day":"Thursday","stage":"The Storm Stage","start":"15:35","end":"16:05","genre":["Black Metal","Death Metal"],"type":"band"},{"id":"p032","band":"Paul Myrehaug","day":"Thursday","stage":"The Storm Stage","start":"17:45","end":"18:15","genre":["Electronic"],"type":"annet"},{"id":"p033","band":"Ramonas Tea Party","day":"Thursday","stage":"The Storm Stage","start":"18:40","end":"19:10","genre":["Rock"],"type":"band"},{"id":"p034","band":"Faith No More","day":"Friday","stage":"TBA","start":"","end":"","genre":["Alternative Metal","Funk Metal","Experimental Rock"],"type":"band"},{"id":"p035","band":"Slash feat. Myles Kennedy & The Conspirators","day":"Friday","stage":"TBA","start":"","end":"","genre":["Hard Rock","Blues Rock"],"type":"band"},{"id":"p036","band":"Pierce The Veil","day":"Friday","stage":"TBA","start":"","end":"","genre":["Post-Hardcore","Emo","Alternative Rock"],"type":"band"},{"id":"p037","band":"Clutch","day":"Friday","stage":"TBA","start":"","end":"","genre":["Stoner Rock","Hard Rock","Groove Metal"],"type":"band"},{"id":"p038","band":"Millencolin","day":"Friday","stage":"TBA","start":"","end":"","genre":["Punk Rock","Skate Punk"],"type":"band"},{"id":"p039","band":"Vreid & Den Norske Opera","day":"Friday","stage":"TBA","start":"","end":"","genre":["Black Metal","Symphonic Metal"],"type":"band"},{"id":"p040","band":"The Soundtrack of Our Lives","day":"Friday","stage":"TBA","start":"","end":"","genre":["Psychedelic Rock","Garage Rock","Classic Rock"],"type":"band"},{"id":"p041","band":"OnklP & De Fjerne Slektningene","day":"Friday","stage":"TBA","start":"","end":"","genre":["Norwegian Hip-Hop","Rap"],"type":"band"},{"id":"p042","band":"Seigmen","day":"Friday","stage":"TBA","start":"","end":"","genre":["Norwegian Rock","Gothic Rock","Alternative Rock"],"type":"band"},{"id":"p043","band":"Soen","day":"Friday","stage":"TBA","start":"","end":"","genre":["Progressive Metal","Progressive Rock"],"type":"band"},{"id":"p044","band":"Borknagar","day":"Friday","stage":"TBA","start":"","end":"","genre":["Progressive Black Metal","Black Metal"],"type":"band"},{"id":"p045","band":"Gwar","day":"Friday","stage":"TBA","start":"","end":"","genre":["Shock Rock","Thrash Metal","Heavy Metal"],"type":"band"},{"id":"p046","band":"Sevendust","day":"Friday","stage":"TBA","start":"","end":"","genre":["Alternative Metal","Groove Metal","Nu Metal"],"type":"band"},{"id":"p047","band":"Blackgold","day":"Friday","stage":"TBA","start":"","end":"","genre":["Norwegian Rock","Rock"],"type":"band"},{"id":"p048","band":"DDR","day":"Saturday","stage":"Scream Stage","start":"14:00","end":"14:50","genre":["Hard Rock"],"type":"band"},{"id":"p049","band":"Sepultura","day":"Saturday","stage":"Scream Stage","start":"16:10","end":"17:10","genre":["Thrash Metal"],"type":"band"},{"id":"p050","band":"Accept","day":"Saturday","stage":"Scream Stage","start":"18:40","end":"19:55","genre":["Heavy Metal","Speed Metal"],"type":"band"},{"id":"p051","band":"Limp Bizkit","day":"Saturday","stage":"Scream Stage","start":"21:25","end":"22:55","genre":[],"type":"band"},{"id":"p052","band":"Pain","day":"Saturday","stage":"Vampire Stage","start":"13:00","end":"13:50","genre":["Industrial Metal"],"type":"band"},{"id":"p053","band":"Black Label Society","day":"Saturday","stage":"Vampire Stage","start":"15:05","end":"15:55","genre":["Heavy Metal","Doom Metal"],"type":"band"},{"id":"p054","band":"Leprous","day":"Saturday","stage":"Vampire Stage","start":"17:25","end":"18:25","genre":["Progressive Metal"],"type":"band"},{"id":"p055","band":"A Perfect Circle","day":"Saturday","stage":"Vampire Stage","start":"20:05","end":"21:15","genre":["Alternative Metal"],"type":"band"},{"id":"p056","band":"Ego Kill Talent","day":"Saturday","stage":"Moonlight Stage","start":"13:00","end":"13:40","genre":["Metalcore"],"type":"band"},{"id":"p057","band":"Slay Squad","day":"Saturday","stage":"Moonlight Stage","start":"14:10","end":"14:55","genre":["Rock"],"type":"band"},{"id":"p058","band":"Gaerea","day":"Saturday","stage":"Moonlight Stage","start":"15:25","end":"16:10","genre":["Black Metal"],"type":"band"},{"id":"p059","band":"Gatecreeper","day":"Saturday","stage":"Moonlight Stage","start":"19:45","end":"17:35","genre":["Death Metal"],"type":"band"},{"id":"p060","band":"Blood Red Throne","day":"Saturday","stage":"Moonlight Stage","start":"18:55","end":"19:45","genre":["Death Metal"],"type":"band"},{"id":"p061","band":"Death To All","day":"Saturday","stage":"Moonlight Stage","start":"20:15","end":"21:15","genre":["Metal"],"type":"band"},{"id":"p062","band":"Javad El Bakali","day":"Saturday","stage":"The Storm Stage","start":"14:00","end":"14:30","genre":["Soul"],"type":"annet"},{"id":"p063","band":"You Know Who","day":"Saturday","stage":"The Storm Stage","start":"16:00","end":"16:30","genre":["Rock"],"type":"band"},{"id":"p064","band":"Bill Bailey","day":"Saturday","stage":"The Storm Stage","start":"18:25","end":"18:55","genre":["Comedy Rock"],"type":"annet"},{"id":"p065","band":"Baphy","day":"Saturday","stage":"The Storm Stage","start":"19:30","end":"20:00","genre":["Rock"],"type":"band"}];
 
     // Bygger `schedule` (dag -> scene -> oppføringer), `bandGenres` og
     // `actType` fra den flate lista appen henter fra /api/lineup.
@@ -1211,6 +1239,7 @@
     document.getElementById('adminLink').addEventListener('click', showAdminModal);
     document.getElementById('themeToggle').addEventListener('click', toggleTheme);
     document.getElementById('mapBtn').addEventListener('click', openMapView);
+    document.getElementById('recBtn').addEventListener('click', openRecommender);
     document.querySelectorAll('#sizeControl button').forEach(b => {
       b.addEventListener('click', () => setSize(parseInt(b.dataset.size)));
     });
@@ -2341,6 +2370,183 @@
       overlay.querySelector('.zv-back').addEventListener('click', closeMap);
       overlay.querySelector('#mapClose').addEventListener('click', closeMap);
       renderPins();
+    }
+
+    // Kuratert: «fans av disse artistene liker ofte …». Nøkkel = bandnavn i programmet.
+    // Mangler et band her, bruker anbefalingen bare sjangeren.
+    const SIMILAR = {"Black Debbath":["Black Sabbath","Kvelertak","Turbonegro","Ozzy Osbourne","Motörhead"],"Trivium":["Metallica","Killswitch Engage","Avenged Sevenfold","Lamb of God","Bullet For My Valentine","Machine Head"],"Dumdum Boys":["Raga Rockers","deLillos","The Cure","Joy Division","The Clash"],"Bring Me The Horizon":["Linkin Park","Architects","Spiritbox","Bad Omens","Slipknot","Falling In Reverse","Sleeping With Sirens"],"Cavalera":["Sepultura","Soulfly","Slayer","Pantera","Machine Head"],"Babymetal":["Band-Maid","Lovebites","DragonForce","Nightwish","Ado"],"The Offspring":["Green Day","Blink-182","Sum 41","NOFX","Rancid","Bad Religion","Pennywise"],"Die Spitz":["Hole","L7","Joan Jett","Bikini Kill","Sleater-Kinney"],"The Carburetors":["Motörhead","AC/DC","Turbonegro","Rose Tattoo","The Hellacopters"],"Blood Incantation":["Morbid Angel","Death","Gorguts","Tomb Mold","Obituary"],"BFD + Bathory":["Bathory","Venom","Mayhem","Darkthrone","Immortal"],"Turdus Musicus":["Wardruna","Heilung","Eivør","Myrkur"],"Jordsjuk":["Wardruna","Gåte","Heilung"],"Apocalyptica":["Metallica","Nightwish","Rammstein","2Cellos","Within Temptation"],"D-A-D":["Mötley Crüe","Guns N' Roses","Kiss","Alice Cooper","Aerosmith"],"Anthrax":["Metallica","Slayer","Megadeth","Testament","Overkill","Exodus"],"Iron Maiden":["Judas Priest","Saxon","Black Sabbath","Dio","Helloween","Metallica"],"Audrey Horne":["Thin Lizzy","Rival Sons","Deep Purple","Wolfmother","Mastodon"],"Imminence":["Architects","Bring Me The Horizon","Bury Tomorrow","Northlane","Spiritbox"],"Suicidal Tendencies":["Body Count","Rage Against the Machine","Red Hot Chili Peppers","Black Flag","Biohazard"],"Alice Cooper":["Kiss","Rob Zombie","Marilyn Manson","Ozzy Osbourne","Twisted Sister","Mötley Crüe"],"The Baboon Show":["Refused","Rancid","The Hives","Bad Religion","Millencolin"],"Grandson":["Linkin Park","Rage Against the Machine","Bring Me The Horizon","Papa Roach","Machine Gun Kelly","Falling In Reverse"],"Yonaka":["Wolf Alice","Halestorm","Paramore","Nothing But Thieves","Garbage"],"The Warning":["Halestorm","Paramore","Evanescence","Royal Blood","Nothing But Thieves"],"PaleFace Swiss":["Bad Omens","Spiritbox","Bring Me The Horizon","Architects"],"Faith No More":["Linkin Park","Mr. Bungle","Red Hot Chili Peppers","System of a Down","Rage Against the Machine","Primus","Deftones","Tool","Korn","Incubus"],"Slash feat. Myles Kennedy & The Conspirators":["Guns N' Roses","Velvet Revolver","Aerosmith","Alter Bridge","Black Stone Cherry","Whitesnake","AC/DC"],"Pierce The Veil":["Sleeping With Sirens","Mayday Parade","Bring Me The Horizon","Falling In Reverse","A Day To Remember","My Chemical Romance","Paramore"],"Clutch":["Kyuss","Down","Black Label Society","Monster Magnet","Fu Manchu","Corrosion of Conformity","Red Fang","Mastodon"],"Millencolin":["NOFX","Bad Religion","Rancid","Pennywise","Lagwagon","Descendents","Green Day","Blink-182"],"Vreid & Den Norske Opera":["Windir","Satyricon","Enslaved","Ihsahn","Dimmu Borgir","Emperor"],"The Soundtrack of Our Lives":["Oasis","The Rolling Stones","Led Zeppelin","The Brian Jonestown Massacre","Tame Impala","The Doors"],"OnklP & De Fjerne Slektningene":["Karpe","Cezinando","Admiral P","Eminem"],"Seigmen":["The Cure","Joy Division","The Sisters of Mercy","Bauhaus","Depeche Mode","Madrugada"],"Soen":["Tool","Opeth","Katatonia","Porcupine Tree","Gojira","Pain of Salvation"],"Borknagar":["Enslaved","Opeth","Ihsahn","Emperor","Dimmu Borgir","Satyricon","Vintersorg"],"Gwar":["Alice Cooper","Rob Zombie","Slipknot","Slayer","Lordi","Marilyn Manson"],"Sevendust":["Linkin Park","Disturbed","Godsmack","Korn","Chevelle","Alter Bridge","Staind","Pantera"],"Sepultura":["Slayer","Pantera","Soulfly","Machine Head","Kreator","Testament"],"Accept":["Judas Priest","Scorpions","Saxon","Iron Maiden","Helloween","U.D.O."],"Limp Bizkit":["Korn","Linkin Park","Rage Against the Machine","Papa Roach","Slipknot","Deftones","Staind"],"Pain":["Rammstein","Marilyn Manson","Hypocrisy","Lindemann","Static-X","Ministry"],"Black Label Society":["Ozzy Osbourne","Pantera","Down","Black Sabbath","Alice in Chains","Corrosion of Conformity"],"Leprous":["Opeth","Tool","Porcupine Tree","Haken","Ihsahn","Devin Townsend","Periphery"],"A Perfect Circle":["Tool","Puscifer","Deftones","Nine Inch Nails","Alice in Chains","Soundgarden"],"Gaerea":["Mgła","Deafheaven","Behemoth","Mayhem","Batushka"],"Gatecreeper":["Obituary","Entombed","Bolt Thrower","Death","Dismember","Autopsy"],"Blood Red Throne":["Cannibal Corpse","Morbid Angel","Deicide","Aborted","Vader"],"Death To All":["Death","Cynic","Control Denied","Atheist","Obituary"],"Bill Bailey":["Tenacious D","Flight of the Conchords","Weird Al Yankovic","Monty Python"]};
+
+    // ===== «LIKER DU … KAN DU OGSÅ LIKE …» =====
+    // Skriv inn artister du liker (uansett om de spiller på festivalen) → får
+    // forslag til band i programmet. Matcher mot kuratert SIMILAR-liste + sjanger.
+    const normName = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
+      .replace(/&/g, ' and ').replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, ' ').trim();
+
+    function buildRecIndex() {
+      const bands = {};   // bandnavn -> { name, genres:Set(lower), sim:Set(norm), perf }
+      currentFlatLineup.forEach(p => {
+        if (!p.band || p.type === 'event') return;
+        if (bands[p.band]) return;
+        bands[p.band] = {
+          name: p.band,
+          genres: new Set((bandGenres[p.band] || p.genre || []).map(g => g.toLowerCase())),
+          sim: new Set((SIMILAR[p.band] || []).map(normName)),
+          perf: p
+        };
+      });
+      return bands;
+    }
+
+    // inputs: artistnavn (tekst) · genres: valgte sjangre (tekst, original skrivemåte)
+    function recommend(inputs, genres) {
+      const bands = buildRecIndex();
+      const list = Object.values(bands);
+      const scores = {};   // navn -> { score, reasons:Set }
+      const bump = (b, pts, reason) => { const e = scores[b.name] || (scores[b.name] = { score: 0, reasons: new Set() }); e.score += pts; if (reason) e.reasons.add(reason); };
+      const unknown = [];
+      const already = new Set();
+
+      inputs.forEach(raw => {
+        const na = normName(raw);
+        if (!na) return;
+        let known = false;
+        // 1) Direkte treff: artisten står på et festivalbands «liker også»-liste
+        const direct = list.filter(b => b.sim.has(na));
+        direct.forEach(b => bump(b, 5, `Fans av ${raw} liker ofte ${b.name}`));
+        if (direct.length) known = true;
+        // 2) Artisten spiller selv på festivalen → bruk den som profil
+        const self = list.find(b => normName(b.name) === na);
+        if (self) {
+          known = true; already.add(self.name);
+          list.forEach(c => {
+            if (c === self) return;
+            let shared = 0; self.sim.forEach(x => { if (c.sim.has(x)) shared++; });
+            const g = [...self.genres].filter(x => c.genres.has(x)).length;
+            if (shared) bump(c, Math.min(shared, 4), `Ligner på ${self.name}`);
+            if (g) bump(c, 1.5 * Math.min(g, 2), `Ligner på ${self.name}`);
+          });
+        }
+        // 3) Sjangernabo: sjangrene til band som har artisten på lista
+        if (direct.length) {
+          const prof = new Set(); direct.forEach(b => b.genres.forEach(x => prof.add(x)));
+          list.forEach(c => {
+            if (direct.includes(c)) return;
+            const g = [...prof].filter(x => c.genres.has(x)).length;
+            if (g) bump(c, 0.7 * Math.min(g, 3), `Lignende stil som ${raw}`);
+          });
+        }
+        if (!known) unknown.push(raw);
+      });
+
+      genres.forEach(g => {
+        const gl = g.toLowerCase();
+        list.forEach(b => { if (b.genres.has(gl)) bump(b, 2, g); });
+      });
+
+      const results = Object.entries(scores)
+        .filter(([name, e]) => e.score > 0 && !already.has(name))
+        .sort((a, b) => b[1].score - a[1].score || a[0].localeCompare(b[0]))
+        .slice(0, 15)
+        .map(([name, e]) => ({ band: bands[name], score: e.score, reasons: [...e.reasons].slice(0, 2) }));
+      return { results, unknown };
+    }
+
+    function openRecommender() {
+      const picked = [];            // artister brukeren har lagt til
+      const pickedGenres = new Set();
+      const overlay = document.createElement('div');
+      overlay.className = 'rec-overlay';
+      if (document.body.classList.contains('light')) overlay.classList.add('light');
+
+      // Forslag til autocomplete: alle artister på lister + bandene i programmet
+      const suggest = new Set();
+      Object.entries(SIMILAR).forEach(([b, arr]) => { suggest.add(b); arr.forEach(a => suggest.add(a)); });
+      currentFlatLineup.forEach(p => { if (p.type !== 'event') suggest.add(p.band); });
+      const genreCount = {};
+      currentFlatLineup.forEach(p => (bandGenres[p.band] || p.genre || []).forEach(g => { genreCount[g] = (genreCount[g] || 0) + 1; }));
+      const topGenres = Object.entries(genreCount).filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).map(([g]) => g).slice(0, 16);
+
+      overlay.innerHTML = `
+        <div class="zv-top">
+          <button class="zv-back" aria-label="Lukk">←</button>
+          <div><div class="zv-crumb">Tons of Rock ›</div><h3>🎧 Finn band for deg</h3></div>
+        </div>
+        <div class="rec-body">
+          <div class="rec-note">Skriv en artist du liker – den trenger ikke spille på festivalen. Så foreslår vi band i programmet du kanskje liker.</div>
+          <div class="rec-input-row">
+            <input type="text" id="recInput" list="recList" placeholder="f.eks. Linkin Park" autocomplete="off" autocapitalize="words">
+            <button class="rec-add" id="recAdd">Legg til</button>
+          </div>
+          <datalist id="recList">${[...suggest].sort().map(s => `<option value="${esc(s)}">`).join('')}</datalist>
+          <div class="rec-chips" id="recPicked"></div>
+          <div class="rec-sub">Eller velg sjangre</div>
+          <div class="rec-chips" id="recGenres">${topGenres.map(g => `<button class="rec-chip" data-g="${esc(g)}">${esc(g)}</button>`).join('')}</div>
+          <div id="recResults"></div>
+          <button class="zv-leave" id="recClose" style="margin-top:1rem;">← Lukk</button>
+        </div>`;
+      document.body.appendChild(overlay);
+      const inputEl = overlay.querySelector('#recInput');
+      const resultsEl = overlay.querySelector('#recResults');
+
+      const close = () => { document.removeEventListener('keydown', onKey); overlay.remove(); };
+      const onKey = (e) => { if (e.key === 'Escape') close(); };
+      document.addEventListener('keydown', onKey);
+      overlay.querySelector('.zv-back').addEventListener('click', close);
+      overlay.querySelector('#recClose').addEventListener('click', close);
+
+      function renderPicked() {
+        overlay.querySelector('#recPicked').innerHTML = picked.map((a, i) => `<span class="rec-chip on">${esc(a)} <button data-rm="${i}" aria-label="Fjern ${esc(a)}">✕</button></span>`).join('');
+        overlay.querySelectorAll('[data-rm]').forEach(b => b.addEventListener('click', () => { picked.splice(Number(b.dataset.rm), 1); renderPicked(); renderResults(); }));
+      }
+      function addArtist() {
+        const v = inputEl.value.trim();
+        if (!v) return;
+        if (!picked.some(p => normName(p) === normName(v))) picked.push(v);
+        inputEl.value = '';
+        renderPicked(); renderResults();
+      }
+      overlay.querySelector('#recAdd').addEventListener('click', addArtist);
+      inputEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); addArtist(); } });
+      inputEl.addEventListener('change', () => { if (suggest.has(inputEl.value)) addArtist(); });
+      overlay.querySelectorAll('#recGenres .rec-chip').forEach(btn => btn.addEventListener('click', () => {
+        const g = btn.dataset.g;
+        if (pickedGenres.has(g)) pickedGenres.delete(g); else pickedGenres.add(g);
+        btn.classList.toggle('on', pickedGenres.has(g));
+        renderResults();
+      }));
+
+      function renderResults() {
+        if (!picked.length && !pickedGenres.size) { resultsEl.innerHTML = ''; return; }
+        const { results, unknown } = recommend(picked, [...pickedGenres]);
+        let html = '';
+        if (unknown.length) html += `<div class="rec-warn">Kjenner ikke ${unknown.map(u => '«' + esc(u) + '»').join(', ')} ennå – velg gjerne en sjanger over, eller legg til flere artister.</div>`;
+        if (!results.length) {
+          resultsEl.innerHTML = html + '<div class="rec-warn">Ingen forslag ennå.</div>';
+          return;
+        }
+        html += `<div class="rec-sub">Du kan kanskje like</div>` + results.map((r, i) => {
+          const p = r.band.perf;
+          const fav = isFavorite(p.band);
+          return `<div class="rec-item" data-i="${i}">
+            <div class="rec-main"><div class="rec-name">${esc(p.band)}</div>
+              <div class="rec-meta">${esc(p.day)} · ${esc(stageShort[p.stage] || p.stage)} · ${timeLabel(p, '–')}</div>
+              <div class="rec-why">${r.reasons.map(esc).join(' · ')}</div></div>
+            <button class="star-btn ${fav ? 'active' : ''}" data-fav="${i}" title="${fav ? 'Fjern favoritt' : 'Lagre favoritt'}">${fav ? '★' : '☆'}</button>
+          </div>`;
+        }).join('');
+        resultsEl.innerHTML = html;
+        resultsEl.querySelectorAll('.rec-item').forEach(el => {
+          const r = results[Number(el.dataset.i)];
+          el.querySelector('.rec-main').addEventListener('click', () => showConcertDetail({ band: r.band.perf.band, stage: r.band.perf.stage, start: r.band.perf.start, end: r.band.perf.end, day: r.band.perf.day, id: r.band.perf.id }));
+          el.querySelector('[data-fav]').addEventListener('click', async (e) => {
+            e.stopPropagation();
+            await toggleFavorite(r.band.perf.band);
+            const on = isFavorite(r.band.perf.band);
+            e.currentTarget.classList.toggle('active', on); e.currentTarget.textContent = on ? '★' : '☆';
+            render();
+          });
+        });
+      }
     }
 
     // ===== OPPSTART =====
